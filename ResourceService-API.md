@@ -77,6 +77,39 @@ console.log(this.fieldsMeta.username);
 
 ---
 
+## Lifecycle Hooks
+
+All services that extend `ResourceService` or `TypeOrmResourceService` can override lifecycle hooks. Default implementations are no-ops.
+
+| Hook | Signature | Called |
+|------|-----------|--------|
+| `onBeforeCreate` | `(dto: Partial<T>) => Promise<Partial<T>>` | Before entity creation; return modified DTO |
+| `onAfterCreate` | `(entity: T) => Promise<void>` | After entity is saved |
+| `onBeforeUpdate` | `(id: number, dto: Partial<T>) => Promise<Partial<T>>` | Before update; return modified DTO |
+| `onAfterUpdate` | `(entity: T) => Promise<void>` | After entity is updated |
+| `onBeforeRemove` | `(id: number) => Promise<void>` | Before entity deletion |
+| `onAfterRemove` | `(id: number) => Promise<void>` | After entity is deleted |
+
+```typescript
+@Injectable()
+export class UserService extends TypeOrmResourceService(User) {
+  constructor(@InjectRepository(User) repo: Repository<User>) {
+    super(repo);
+  }
+
+  async onBeforeCreate(dto: Partial<User>): Promise<Partial<User>> {
+    dto.createdAt = new Date();
+    return dto;
+  }
+
+  async onAfterCreate(entity: User): Promise<void> {
+    await this.notificationService.sendWelcome(entity.email);
+  }
+}
+```
+
+---
+
 ## Query Types
 
 ### `PageQuery<T>`
@@ -84,8 +117,27 @@ console.log(this.fieldsMeta.username);
 ```typescript
 interface PageQuery<T> {
   page?:    { current: number; size: number };
-  filters?: Partial<T>;   // only @Searchable fields honored
+  filters?: PageFilters<T>;   // supports FilterValue operators
   sort?:    { field: keyof T; order: 'asc' | 'desc' };
+}
+```
+
+### `PageFilters<T>`
+
+```typescript
+type PageFilters<T> = Partial<{
+  [K in keyof T]: T[K] | FilterValue;
+}>;
+```
+
+### `FilterValue`
+
+```typescript
+type FilterOperator = 'eq' | 'ne' | 'lt' | 'lte' | 'gt' | 'gte' | 'like' | 'in' | 'between';
+
+interface FilterValue {
+  op: FilterOperator;
+  value: any;
 }
 ```
 
@@ -102,15 +154,48 @@ interface PageResult<T> {
 
 ---
 
-## TypeORM Integration (Phase 2)
+## TypeORM Integration
 
-In Phase 2, `@faster-crud/typeorm` will provide a drop-in `TypeOrmResourceService(Entity, repo)` that handles all database queries automatically:
+`@faster-crud/typeorm` provides `TypeOrmResourceService` — a drop-in service with all CRUD methods, lifecycle hooks, soft delete, and advanced filters implemented automatically:
 
 ```typescript
-// Phase 2 (coming soon)
+import { Injectable } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { TypeOrmResourceService } from '@faster-crud/typeorm';
+import { User } from './user.entity';
+
 @Injectable()
-export class UserService extends TypeOrmResourceService(User, UserRepository) {
-  // All 5 methods implemented automatically
+export class UserService extends TypeOrmResourceService(User) {
+  constructor(@InjectRepository(User) repo: Repository<User>) {
+    super(repo);
+  }
+  // All 5 CRUD methods + lifecycle hooks + soft delete + advanced filters
   // Override only what you need to customize
 }
 ```
+
+### Soft Delete
+
+Soft delete is auto-detected from TypeORM's `@DeleteDateColumn()`:
+
+```typescript
+@Entity()
+@Resource('posts')
+export class Post {
+  @PrimaryGeneratedColumn() id: number;
+  @Column() @Col({ label: 'Title' }) title: string;
+  @DeleteDateColumn() deletedAt?: Date;  // ← enables soft delete automatically
+}
+```
+
+### Advanced Filters
+
+Filters support operators beyond simple equality:
+
+```
+GET /users?filters[age][op]=gt&filters[age][value]=18
+GET /users?filters[name][op]=like&filters[name][value]=john
+```
+
+See [[Advanced Filters]] for the full operator reference.

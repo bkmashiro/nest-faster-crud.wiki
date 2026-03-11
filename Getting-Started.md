@@ -3,7 +3,20 @@
 ## Installation
 
 ```bash
+# Core packages
 pnpm add @faster-crud/core @faster-crud/nest reflect-metadata
+
+# Optional: TypeORM adapter (recommended for database-backed services)
+pnpm add @faster-crud/typeorm typeorm @nestjs/typeorm
+
+# Optional: Swagger auto-integration (zero-config @ApiProperty from decorators)
+pnpm add @nestjs/swagger
+
+# Optional: class-validator auto-integration
+pnpm add class-validator class-transformer
+
+# Optional: CLI code generator
+pnpm add -D @faster-crud/gen
 ```
 
 Make sure your `tsconfig.json` has:
@@ -109,6 +122,35 @@ GET    /users       → UserService.list    (pagination + filters for @Searchabl
 GET    /users/:id   → UserService.get
 PATCH  /users/:id   → UserService.update
 DELETE /users/:id   → UserService.remove
+```
+
+## Quick Scaffold with CLI
+
+Generate a full resource (entity + service + module) in one command:
+
+```bash
+npx fcrud add Product --fields "name:string,price:number,inStock:boolean" --outdir src/resources
+```
+
+## Using TypeORM Adapter
+
+With `@faster-crud/typeorm`, you get a fully implemented service with zero boilerplate:
+
+```typescript
+import { Injectable } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { TypeOrmResourceService } from '@faster-crud/typeorm';
+import { User } from './user.entity';
+
+@Injectable()
+export class UserService extends TypeOrmResourceService(User) {
+  constructor(@InjectRepository(User) repo: Repository<User>) {
+    super(repo);
+  }
+  // All CRUD methods are implemented automatically
+  // Includes: lifecycle hooks, soft delete, advanced filters
+}
 ```
 
 ## Starter Template

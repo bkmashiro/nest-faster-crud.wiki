@@ -59,19 +59,31 @@
 - **`ResourceService(Entity)`**: Abstract base mixin with `validateCreate`, `filterForView`, metadata access
 - **`GET /__crud/meta`**: Exposes full ResourceMeta as JSON for codegen
 
-### `@faster-crud/vue` _(Phase 2)_
+### `@faster-crud/typeorm`
+
+- **`TypeOrmResourceService(Entity)`**: Repository-backed service mixin — all 5 CRUD methods implemented
+- **Soft delete**: Auto-detected from `@DeleteDateColumn()`
+- **Advanced filters**: `FilterValue` operators (`eq`, `ne`, `gt`, `gte`, `lt`, `lte`, `like`, `in`, `between`)
+- **Lifecycle hooks**: `onBeforeCreate`, `onAfterCreate`, `onBeforeUpdate`, `onAfterUpdate`, `onBeforeRemove`, `onAfterRemove`
+
+### `@faster-crud/gen`
+
+- CLI: `npx fcrud add <Name> --fields "field:type,..." --outdir <path>`
+- Generates entity, service, and module files with TypeORM + @faster-crud decorators
+- Supported types: `string`, `number`, `boolean`, `Date`
+
+### `@faster-crud/hono`
+
+- **`HonoCrudRouter(Entity, service)`**: Creates Hono routes for any service implementing the CRUD interface
+- Works on Bun, Deno, Cloudflare Workers, Node.js
+- Routes: `GET /`, `GET /:id`, `POST /`, `PATCH /:id`, `DELETE /:id`
+
+### `@faster-crud/vue` _(Phase 3)_
 
 - **`CrudPage.vue`**: Complete CRUD page (table + modal form)
 - **`CrudTable.vue`**: NDataTable auto-configured from field metadata
 - **`CrudForm.vue`**: NForm with auto-mapped widgets
 - **`useCrud(api, meta)`**: Composable for CRUD state
-
-### `@faster-crud/gen` _(Phase 3)_
-
-- CLI: `npx @faster-crud/gen --from <url> --ui vue-naive --out ./views`
-- Reads `GET /__crud/meta` from a running server
-- Generates typed Vue+NaiveUI components
-- Template system: built-in `vue-naive`, extensible with custom templates
 
 ## Metadata Flow
 
